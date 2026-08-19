@@ -1,9 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
-<<<<<<< HEAD
-
-=======
->>>>>>> d76ce8ccd515b30e5c21ca783292a507d58a7794
 
 /* ============================================================
    THEME VARIABLES
@@ -102,7 +98,8 @@
   * { box-sizing: border-box; }
 
   body {
-    @apply antialiased;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     font-family: 'Inter', sans-serif;
     background-color: var(--bg-base);
     color: var(--text-primary);
@@ -504,6 +501,7 @@
   margin-bottom: 14px;
   display: -webkit-box;
   -webkit-line-clamp: 3;
+  line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

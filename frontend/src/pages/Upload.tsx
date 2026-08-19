@@ -72,7 +72,7 @@ export default function Upload() {
         cleanText = cleanText.substring(0, cleanText.length - 3);
       }
       report = JSON.parse(cleanText.trim());
-    } catch (e) {
+    } catch {
       return (
         <div className="summary-box">
           <h2 style={{

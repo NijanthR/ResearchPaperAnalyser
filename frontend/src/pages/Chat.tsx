@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  MessageSquare, Send, Bot, User, Trash2, BookOpen, X,
+  Send, Bot, User, Trash2, BookOpen, X,
   Mic, MicOff, Paperclip, Volume2, VolumeX, Sparkles, AlertCircle
 } from 'lucide-react';
 import axios from 'axios';
@@ -31,12 +31,11 @@ export default function Chat() {
   });
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
-  const [interimTranscript, setInterimTranscript] = useState('');
+  const interimTranscript = '';
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const recognitionRef = useRef<any>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const activeAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -158,11 +157,11 @@ You can ask me questions via text or voice, generate system diagrams, or compare
       
       try {
         mediaRecorder = new MediaRecorder(stream, options);
-      } catch (e) {
+      } catch {
         // Fallback for browsers that don't support audio/webm
         try {
           mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/ogg' });
-        } catch (e2) {
+        } catch {
           mediaRecorder = new MediaRecorder(stream);
         }
       }
@@ -223,7 +222,7 @@ You can ask me questions via text or voice, generate system diagrams, or compare
     }
   };
 
-  const stopRecording = (submit = false) => {
+  const stopRecording = () => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
     }
@@ -247,7 +246,7 @@ You can ask me questions via text or voice, generate system diagrams, or compare
     if (!queryText && !forceImage) return;
 
     // Reset voice recording if active
-    if (isRecording) stopRecording(false);
+    if (isRecording) stopRecording();
 
     const userMessage: Message = {
       id: Math.random().toString(36).substring(7),
@@ -644,7 +643,7 @@ You can ask me questions via text or voice, generate system diagrams, or compare
         {isRecording && (
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginBottom: '10px', alignItems: 'center' }}>
             <button
-              onClick={() => stopRecording(true)}
+              onClick={() => stopRecording()}
               className="btn-green"
               style={{ padding: '6px 14px', fontSize: '0.78rem', borderRadius: '8px' }}
             >
@@ -687,7 +686,7 @@ You can ask me questions via text or voice, generate system diagrams, or compare
           {/* 2. Microphone Transcription Button */}
           <button
             type="button"
-            onClick={isRecording ? () => stopRecording(false) : startRecording}
+            onClick={isRecording ? () => stopRecording() : startRecording}
             title={isRecording ? "Stop voice chat" : "Voice chat"}
             disabled={loading}
             className={`theme-toggle ${isRecording ? 'mic-recording' : ''}`}
