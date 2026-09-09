@@ -67,6 +67,12 @@ async def transcribe_audio(file: UploadFile = File(...)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+from app.agents.search import fetch_all_sources
+
+@router.get("/health")
+def health_check():
+    return {"status": "ok", "service": "ResearchAI API"}
+
 class SearchRequest(BaseModel):
     query: str
 
@@ -77,20 +83,12 @@ class QARequest(BaseModel):
     paper_authors: str | None = None
 
 @router.post("/search")
-def search_papers(request: SearchRequest):
+async def search_papers(request: SearchRequest):
     try:
-        # Run the workflow
-        initial_state = {
-            "messages": [],
-            "intent": "search",
-            "query": request.query,
-            "pdf_path": None,
-            "is_own_research": False,
-            "results": {}
-        }
-        
-        final_state = research_graph.invoke(initial_state)
-        return final_state["results"]
+        papers = await fetch_all_sources(request.query)
+        if not papers:
+            return {"search_results": [], "message": "No publicly accessible PDF research papers were found for this query."}
+        return {"search_results": papers}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

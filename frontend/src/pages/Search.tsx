@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
-import { Search as SearchIcon, FileText, ExternalLink, ArrowLeft, MessageSquare, CheckCircle, Loader } from 'lucide-react';
+import { Search as SearchIcon, FileText, ExternalLink, ArrowLeft, MessageSquare, CheckCircle, Loader, Sparkles, Award } from 'lucide-react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+
+const SUGGESTED_TOPICS = [
+  "Attention Is All You Need",
+  "Diffusion Models",
+  "Large Language Models",
+  "Reinforcement Learning",
+  "Graph Neural Networks",
+  "Vision Transformers"
+];
 
 export default function Search() {
   const navigate = useNavigate();
@@ -13,9 +22,8 @@ export default function Search() {
   const [processingTitle, setProcessingTitle] = useState('');
   const [summary, setSummary] = useState<any>(null);
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!query.trim()) return;
+  const executeSearch = async (searchQuery: string) => {
+    if (!searchQuery.trim()) return;
 
     setLoading(true);
     setError('');
@@ -23,14 +31,24 @@ export default function Search() {
 
     try {
       const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
-      const response = await axios.post(`${baseUrl}/api/search`, { query });
+      const response = await axios.post(`${baseUrl}/api/search`, { query: searchQuery });
       setResults(response.data.search_results || []);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      setError('Failed to fetch research papers. Is the backend running?');
+      setError(err.response?.data?.detail || 'Failed to fetch research papers. Is the backend running?');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    executeSearch(query);
+  };
+
+  const handleChipClick = (topic: string) => {
+    setQuery(topic);
+    executeSearch(topic);
   };
 
   const handleNext = async (paper: any) => {
@@ -69,8 +87,8 @@ export default function Search() {
         </div>
         <div>
           <h1 className="page-title">Search Papers</h1>
-          <p style={{ fontSize: '0.82rem', color: '#475569', marginTop: 2 }}>
-            Powered by arXiv, Semantic Scholar &amp; web search
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary, #64748b)', marginTop: 2 }}>
+            Instant search powered by arXiv, Semantic Scholar &amp; Web indexing
           </p>
         </div>
       </div>
@@ -85,13 +103,13 @@ export default function Search() {
       {processing ? (
         <div className="processing-card">
           <div className="spinner" />
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#e2e8f0', marginBottom: 8 }}>
+          <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: 8 }}>
             Analyzing &amp; Indexing Paper
           </h2>
           <p style={{ fontSize: '0.9rem', color: '#818cf8', fontWeight: 600, marginBottom: 12 }}>
             "{processingTitle}"
           </p>
-          <p style={{ fontSize: '0.82rem', color: '#475569', maxWidth: 380, margin: '0 auto', lineHeight: 1.7 }}>
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', maxWidth: 380, margin: '0 auto', lineHeight: 1.7 }}>
             Downloading PDF, splitting into chunks, indexing for chat support, and generating a structured summary...
           </p>
         </div>
@@ -103,7 +121,7 @@ export default function Search() {
           </div>
 
           <div className="summary-box">
-            <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#e2e8f0', marginBottom: 16 }}>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>
               Structured Summary
             </h2>
             <pre className="summary-text">{summary.summary}</pre>
@@ -131,7 +149,7 @@ export default function Search() {
       ) : (
         <>
           {/* Search Form */}
-          <form onSubmit={handleSearch} style={{ marginBottom: '28px' }}>
+          <form onSubmit={handleSearch} style={{ marginBottom: '16px' }}>
             <div className="search-input-wrap">
               <SearchIcon size={18} className="search-icon-left" />
               <input
@@ -156,13 +174,40 @@ export default function Search() {
             </div>
           </form>
 
+          {/* Quick topic suggestion tags */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '24px' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary, #64748b)', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <Sparkles size={12} style={{ color: '#818cf8' }} /> Popular Topics:
+            </span>
+            {SUGGESTED_TOPICS.map((topic, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => handleChipClick(topic)}
+                disabled={loading}
+                style={{
+                  fontSize: '0.74rem',
+                  padding: '4px 10px',
+                  borderRadius: '9999px',
+                  background: query === topic ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)',
+                  border: `1px solid ${query === topic ? 'rgba(99,102,241,0.4)' : 'rgba(255,255,255,0.08)'}`,
+                  color: query === topic ? '#818cf8' : 'var(--text-secondary, #94a3b8)',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                {topic}
+              </button>
+            ))}
+          </div>
+
           {/* Results */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {loading ? (
               <>
                 <div style={{
                   textAlign: 'center', padding: '20px',
-                  color: '#6366f1', fontWeight: 600, fontSize: '0.9rem',
+                  color: '#818cf8', fontWeight: 600, fontSize: '0.9rem',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10
                 }}>
                   <div style={{
@@ -189,6 +234,7 @@ export default function Search() {
                     <h2 className="paper-title">{paper.title}</h2>
                     <p className="paper-meta">
                       {paper.authors ? paper.authors.join(', ') : 'Unknown Authors'}
+                      {paper.year ? ` • ${paper.year}` : ''}
                       {paper.published ? ` • ${new Date(paper.published).toLocaleDateString()}` : ''}
                     </p>
                     <p className="paper-abstract">{paper.abstract}</p>
@@ -196,6 +242,23 @@ export default function Search() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                       {paper.source && (
                         <span className="source-badge">{paper.source}</span>
+                      )}
+                      {paper.citation > 0 && (
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                          background: 'rgba(16,185,129,0.12)',
+                          color: '#34d399',
+                          border: '1px solid rgba(16,185,129,0.25)'
+                        }}>
+                          <Award size={12} />
+                          {paper.citation} citations
+                        </span>
                       )}
                       {paper.pdf_url && (
                         <a href={paper.pdf_url} target="_blank" rel="noreferrer" className="link-btn">
@@ -228,10 +291,10 @@ export default function Search() {
                 {results.length === 0 && (
                   <div style={{
                     textAlign: 'center', padding: '60px 20px',
-                    color: '#334155'
+                    color: 'var(--text-secondary, #475569)'
                   }}>
                     <SearchIcon size={40} style={{ margin: '0 auto 16px', opacity: 0.3 }} />
-                    <p style={{ fontWeight: 500 }}>Enter a query to discover papers</p>
+                    <p style={{ fontWeight: 500 }}>Enter a query or select a topic above to discover papers</p>
                   </div>
                 )}
               </>

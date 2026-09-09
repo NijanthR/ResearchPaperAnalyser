@@ -1,12 +1,15 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
 import {
   BookOpen, Upload as UploadIcon, Search as SearchIcon,
-  MessageSquare, Zap, Brain, Sun, Moon
+  MessageSquare, Zap, Brain, Sun, Moon, Loader2
 } from 'lucide-react';
-import Search from './pages/Search';
-import Upload from './pages/Upload';
-import Chat from './pages/Chat';
+import axios from 'axios';
+
+// ── Lazy Loaded Page Bundles for Instant Initial Load ──────────
+const Search = lazy(() => import('./pages/Search'));
+const Upload = lazy(() => import('./pages/Upload'));
+const Chat = lazy(() => import('./pages/Chat'));
 
 // ── Theme Context ──────────────────────────────────────────────
 type Theme = 'dark' | 'light';
@@ -35,6 +38,24 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
     <ThemeContext.Provider value={{ theme, toggle }}>
       {children}
     </ThemeContext.Provider>
+  );
+}
+
+// ── Loading Fallback Component ────────────────────────────────
+function PageLoader() {
+  return (
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: '50vh',
+      gap: '12px',
+      color: '#818cf8'
+    }}>
+      <Loader2 size={32} style={{ animation: 'spin 1s linear infinite' }} />
+      <span style={{ fontSize: '0.88rem', fontWeight: 500, color: 'var(--text-secondary)' }}>Loading...</span>
+    </div>
   );
 }
 
@@ -190,16 +211,26 @@ function Layout({ children }: { children: React.ReactNode }) {
 
 // ── App ───────────────────────────────────────────────────────
 function App() {
+  // Pre-warm the backend on initial load to eliminate cold-start delays in cloud deployments (e.g. Render/Railway/Fly)
+  useEffect(() => {
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+    axios.get(`${baseUrl}/api/health`, { timeout: 10000 }).catch(() => {
+      // Background warm-up attempt (ignoring errors if offline)
+    });
+  }, []);
+
   return (
     <ThemeProvider>
       <Router>
         <Layout>
-          <Routes>
-            <Route path="/"       element={<Dashboard />} />
-            <Route path="/search" element={<Search />} />
-            <Route path="/upload" element={<Upload />} />
-            <Route path="/chat"   element={<Chat />} />
-          </Routes>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path="/"       element={<Dashboard />} />
+              <Route path="/search" element={<Search />} />
+              <Route path="/upload" element={<Upload />} />
+              <Route path="/chat"   element={<Chat />} />
+            </Routes>
+          </Suspense>
         </Layout>
       </Router>
     </ThemeProvider>
